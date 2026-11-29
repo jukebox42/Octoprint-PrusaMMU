@@ -20,6 +20,8 @@ from octoprint_prusammu.common.PrusaProfile import PrusaProfile, detect_connecti
 
 # === Constants ===
 DEFAULT_TIMEOUT = 30
+FILAMENT_SOURCE_RETRY_SECONDS = 5
+FILAMENT_SOURCE_RETRY_COUNT = 6
 PLUGIN_NAME = "prusammu"
 TAG_PREFIX = "prusaMMUPlugin:"
 TIMEOUT_TAG = "{}timeout".format(TAG_PREFIX)
@@ -68,33 +70,37 @@ class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
 
   def on_after_startup(self):
     self._log("on_after_startup")
-    
+    # Some filament plugins finish loading after this plugin.  Refreshing for a short period
+    # prevents their source from being disabled until the user manually saves our settings.
+    self._refresh_filament_sources(FILAMENT_SOURCE_RETRY_COUNT)
+    self._refresh_config()
+    self.mmu = DEFAULT_MMU_STATE.copy()
+
+  def _refresh_filament_sources(self, retries_remaining=0):
     try:
-      # After startup set the sources we have available
-      # TODO: Move this out of settings
-      sources = FILAMENT_SOURCE_DEFAULT
-      filamentManager = self._plugin_manager.get_plugin_info("filamentmanager")
-      if filamentManager is not None and filamentManager.enabled:
-        self._log("Found Filament Manager")
-        sources.append(dict(name="Filament Manager", id="filamentManager"))
+      sources = list(FILAMENT_SOURCE_DEFAULT)
+      available_sources = [
+        ("filamentmanager", "Filament Manager", "filamentManager"),
+        ("SpoolManager", "Spool Manager", "spoolManager"),
+        ("Spoolman", "Spool Man", "spoolMan"),
+      ]
+      for plugin_id, name, source_id in available_sources:
+        plugin = self._plugin_manager.get_plugin_info(plugin_id)
+        if plugin is not None and plugin.enabled:
+          self._log("Found {}".format(name))
+          sources.append(dict(name=name, id=source_id))
 
-      spoolManager = self._plugin_manager.get_plugin_info("SpoolManager")
-      if spoolManager is not None and spoolManager.enabled:
-        self._log("Found Spool Manager")
-        sources.append(dict(name="Spool Manager", id="spoolManager"))
-
-      spoolMan = self._plugin_manager.get_plugin_info("Spoolman")
-      if spoolMan is not None and spoolMan.enabled:
-        self._log("Found Spool Man")
-        sources.append(dict(name="Spool Man", id="spoolMan"))
-
-      self._settings.set([SettingsKeys.FILAMENT_SOURCES], sources)
-      self._settings.save()
+      if self._settings.get([SettingsKeys.FILAMENT_SOURCES]) != sources:
+        self._settings.set([SettingsKeys.FILAMENT_SOURCES], sources)
+        self._settings.save()
+        self._plugin_manager.send_plugin_message(
+          self._identifier, dict(action="filamentSources", sources=sources))
     except Exception as e:
       self._log("Failed to load sources {}".format(str(e)))
 
-    self._refresh_config()
-    self.mmu = DEFAULT_MMU_STATE.copy()
+    if retries_remaining > 0:
+      Timer(FILAMENT_SOURCE_RETRY_SECONDS, self._refresh_filament_sources,
+            args=[retries_remaining - 1]).start()
 
   # ======== TemplatePlugin ========
 
@@ -137,6 +143,7 @@ class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
     return dict(
       select=["choice"],
       getmmu=[],
+      getprompt=[],
     )
 
   def on_api_command(self, command, data):
@@ -159,6 +166,11 @@ class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
 
     if command == "getmmu":
       return jsonify(self._fire_event(PluginEventKeys.REFRESH_NAV))
+
+    # Plugin messages can be emitted before OctoPrint has finished binding this view model.
+    # Let a newly ready browser recover an active prompt instead of silently continuing a print.
+    if command == "getprompt":
+      return jsonify(active=self.states[StateKeys.ACTIVE])
 
   # ======== Prompt ========
 
@@ -283,7 +295,8 @@ class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
       )
       return [("T{}".format(self.filamentOverride),),]
 
-    # handle tool remap if enabled
+    # Handle tool remap if enabled. This is intentionally command interception rather than Buddy
+    # firmware remapping: the plugin needs the emitted tool command to track MMU state correctly.
     if (
        self.filamentOverride is None and self.config[SettingsKeys.USE_FILAMENT_MAP] and
        search(TOOL_REGEX, cmd)

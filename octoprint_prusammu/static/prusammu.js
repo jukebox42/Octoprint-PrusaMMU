@@ -446,6 +446,9 @@ $(() => {
      * Opens the modal and generated the filament options.
      */
     const showModal = () => {
+      if (self.modal) {
+        return;
+      }
       if (!self.loginState.hasPermission(self.access.permissions.PLUGIN_PRUSAMMU_SELECT)) {
         log("User lacks PLUGIN_PRUSAMMU_SELECT permission, skipping modal");
         return;
@@ -505,6 +508,13 @@ $(() => {
         case "close":
           closeModal();
           break;
+        case "filamentSources":
+          // Filament integrations may start after Prusa MMU. Keep Settings usable without a
+          // manual save or page reload when the server discovers one shortly afterwards.
+          if (self.settings.filamentSources) {
+            self.settings.filamentSources(data.sources);
+          }
+          break;
         case "nav":
           updateNav(data.state, data.tool, data.previousTool, data.response, data.responseData);
           if (data.prusaVersion) {
@@ -559,6 +569,11 @@ $(() => {
       self.shouldShowNav(self.settings.displayActiveFilament());
       self.isSimpleDisplayMode(self.settings.simpleDisplayMode());
       OctoPrint.simpleApiCommand(PLUGIN_NAME, "getmmu");
+      OctoPrint.simpleApiCommand(PLUGIN_NAME, "getprompt").done((data) => {
+        if (data.active) {
+          showModal();
+        }
+      });
       setupRefocusCheck();
     };
 
