@@ -49,7 +49,7 @@ cp setup.py Octoprint-PrusaMmu/setup.py
 
 # Rewrite version
 echo -n "Writing plugin version... "
-sed -i "s/plugin_version = \"VERSION\"/plugin_version = \"$version\"/" Octoprint-PrusaMmu/setup.py
+sed -i '' "s/plugin_version = \"VERSION\"/plugin_version = \"$version\"/" Octoprint-PrusaMmu/setup.py
 echo "done"
 
 # Compress the build directory
