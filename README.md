@@ -69,7 +69,9 @@ will overwrite the filament with the tool you choose.**</span>
 
 When a print is started, the print is immediately pause and the user is prompted to select a
 filament. The plugin then stores the selected option and each time a `T#` is encountered, it
-rewrites the command to the chosen tool. If the dialog times out, the print will continue with the
+rewrites the command to the chosen physical MMU slot and disables Buddy tool mapping for that
+command (`T# M0`). This is required for Prusa firmware 6.5.3+ so the printer does not map the
+plugin's selected slot a second time. If the dialog times out, the print will continue with the
 sliced tool. This behavior varies from the MK3 which will pause at the printer.
 
 *This does mean you will always get the prompt modal for every print, but you can click skip and

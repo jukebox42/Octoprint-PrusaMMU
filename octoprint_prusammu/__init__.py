@@ -29,6 +29,11 @@ FILAMENT_SOURCE_DEFAULT = [
 TOOL_REGEX = r"^T(\d+)"
 
 
+def physical_tool_command(tool):
+  # Explicit ``M0`` keeps a selected slot from being mapped again.
+  return "T{} M0".format(tool)
+
+
 class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
                      octoprint.plugin.TemplatePlugin,
                      octoprint.plugin.AssetPlugin,
@@ -277,11 +282,12 @@ class PrusaMMUPlugin(octoprint.plugin.StartupPlugin,
     
     # handle mk4 remap if it was re-mapped (This is for single filament prints)
     if self.filamentOverride is not None and search(TOOL_REGEX, cmd):
+      tool_cmd = physical_tool_command(self.filamentOverride)
       self._log(
-        "gcode_queuing_hook_T# MK4 command: {} -> T{}".format(cmd, self.filamentOverride),
+        "gcode_queuing_hook_T# MK4 command: {} -> {}".format(cmd, tool_cmd),
         debug=True
       )
-      return [("T{}".format(self.filamentOverride),),]
+      return [(tool_cmd,),]
 
     # handle tool remap if enabled
     if (
