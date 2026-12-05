@@ -15,7 +15,7 @@ plugin. I wanted to try and take it a step further.
 Install via the bundled [Plugin Manager](https://docs.octoprint.org/en/master/bundledplugins/pluginmanager.html)
 or manually by selecting the latest zip:
 
-    https://github.com/jukebox42/Octoprint-PrusaMMU/releases/latest/download/Octoprint-PrusaMmu.zip
+    https://github.com/jukebox42/Octoprint-PrusaMMU/releases/latest/download/Octoprint-PrusaMmu.tar.gz
 
 ## Highlighted Featured
 - Displays MMU state in the navbar (configurable)
@@ -351,25 +351,18 @@ Octoprint exposes the viewmodel via:
 
 ### Building
 
-You can manually build this project into a zip by running:
+Create and push a PEP 440 release tag, then build standard Python artifacts:
 ```
-$ bash build.sh [VERSION]
-
-# ex:
-$ bash build.sh 2022.7.4
-=== Building PrusaMMU ===
-
-Settings:
-- Version: 2022.7.4
-
-Writing plugin version... done
-Disabling debug... done
-Zipping... done
-Done.
+$ python3 -m pip install build
+$ git tag 26.11.29a1
+$ git push origin 26.11.29a1
+$ bash build.sh
 ```
 
-- Version expects a string (optional, defaults to YYYY.M.Dalpha)
-- Debug turns on and off debug logs in the plugin, expects a y/n (optional, defaults to y)
+This creates a wheel and source distribution in `dist/`. Upload
+`dist/Octoprint-PrusaMmu.tar.gz` to a GitHub release so the built-in Software
+Update integration can install it. `build.sh` only builds from a clean,
+exactly-tagged commit.
 
 ### Versioning
 

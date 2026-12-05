@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-scm[simple]>=9.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-PrusaMMU"
+dynamic = ["version"]
+description = "Prusa MMU support for OctoPrint"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "AGPL-3.0-or-later"
+authors = [
+  { name = "jukebox42", email = "jukebox42@gmail.com" },
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: OctoPrint",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = ["OctoPrint>=1.11.4"]
+
+[project.urls]
+Homepage = "https://github.com/jukebox42/Octoprint-PrusaMMU"
+Repository = "https://github.com/jukebox42/Octoprint-PrusaMMU"
+Issues = "https://github.com/jukebox42/Octoprint-PrusaMMU/issues"
+
+[project.entry-points."octoprint.plugin"]
+prusammu = "octoprint_prusammu"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["octoprint_prusammu", "octoprint_prusammu.*"]
+
+[tool.setuptools_scm]
+version_scheme = "no-guess-dev"
+local_scheme = "no-local-version"
+
+[tool.setuptools_scm.tag]
+strict = true
+regex = "^(?P<version>\\d+\\.\\d+\\.\\d+(?:a\\d+)?)$"

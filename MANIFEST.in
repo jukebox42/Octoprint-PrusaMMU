@@ -1,4 +1,8 @@
 include README.md
+include babel.cfg
 recursive-include octoprint_prusammu/templates *
-recursive-include octoprint_prusammu/translations *
+recursive-include translations *
 recursive-include octoprint_prusammu/static *
+prune extras
+prune screenshots
+prune test
