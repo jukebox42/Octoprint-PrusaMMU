@@ -493,7 +493,7 @@ $(() => {
      * @param {data} - The data sent from the api.
      */
     self.onDataUpdaterPluginMessage = (plugin, data) => {
-      if (!self.loginState.isUser() || plugin !== PLUGIN_NAME) {
+      if (plugin !== PLUGIN_NAME) {
         return;
       }
 
