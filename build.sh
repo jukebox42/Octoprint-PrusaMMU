@@ -1,4 +1,6 @@
-#!usr/bin/env bash
+#!/usr/bin/env bash
+
+set -euo pipefail
 
 # bash build.sh YYYY.M.D
 
@@ -12,7 +14,7 @@ dt=`date +"%y.%-m.%-d"alpha`;
 
 # Handle alpha versioning so it increments
 alphaV=0;
-if [ -z "$1" ]; then
+if [ -z "${1:-}" ]; then
   if [ -f "$FILE" ]; then
     alphaV=$(cat $FILE);
     alphaV=$(($alphaV + 1))
@@ -47,9 +49,11 @@ cp MANIFEST.in Octoprint-PrusaMmu/MANIFEST.in
 cp requirements.txt Octoprint-PrusaMmu/requirements.txt
 cp setup.py Octoprint-PrusaMmu/setup.py
 
-# Rewrite version
+# Rewrite version. Using a temporary file avoids GNU/BSD sed's incompatible
+# in-place-edit syntax, so this works on both macOS and Linux.
 echo -n "Writing plugin version... "
-sed -i "s/plugin_version = \"VERSION\"/plugin_version = \"$version\"/" Octoprint-PrusaMmu/setup.py
+sed "s/plugin_version = \"VERSION\"/plugin_version = \"$version\"/" Octoprint-PrusaMmu/setup.py > Octoprint-PrusaMmu/setup.py.tmp
+mv Octoprint-PrusaMmu/setup.py.tmp Octoprint-PrusaMmu/setup.py
 echo "done"
 
 # Compress the build directory
